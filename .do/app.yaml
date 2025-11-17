@@ -1,0 +1,91 @@
+name: premium-candle-store
+region: fra
+
+# Backend API Service
+services:
+  - name: api
+    github:
+      repo: YOUR_GITHUB_USERNAME/premium-candle-store
+      branch: main
+      deploy_on_push: true
+    
+    source_dir: /
+    
+    build_command: |
+      npm install
+      cd apps/api
+      npm run build
+    
+    run_command: cd apps/api && node dist/server.js
+    
+    environment_slug: node-js
+    
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    
+    http_port: 3000
+    
+    health_check:
+      http_path: /api/health
+      initial_delay_seconds: 30
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 3
+    
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+        type: SECRET
+      - key: SESSION_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: IYZICO_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: IYZICO_SECRET_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: CORS_ORIGIN
+        value: ${web.PUBLIC_URL}
+
+# Frontend Web Service
+  - name: web
+    github:
+      repo: YOUR_GITHUB_USERNAME/premium-candle-store
+      branch: main
+      deploy_on_push: true
+    
+    source_dir: /apps/web
+    
+    build_command: npm install && npm run build
+    
+    environment_slug: node-js
+    
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    
+    envs:
+      - key: VITE_API_URL
+        value: ${api.PUBLIC_URL}
+    
+    routes:
+      - path: /
+    
+    static_sites:
+      - name: web-static
+        build_command: npm run build
+        output_dir: dist
+        catchall_document: index.html
+
+# Database
+databases:
+  - name: db
+    engine: MYSQL
+    version: "8"
+    production: false
+    cluster_name: premium-candle-store-db
